@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Expense Log — Step 8</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 flex items-start justify-center p-4 sm:p-8">
+  <main class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+    <!-- Header & Total -->
+    <header class="flex items-center justify-between border-b border-slate-100 pb-4">
+      <div>
+        <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">Step 8 · Multi-Day History</span>
+        <h1 class="text-xl font-bold text-slate-900">Daily Expense Log</h1>
+      </div>
+      <div class="text-right">
+        <p id="total-label" class="text-xs font-medium text-slate-500">Total Spent</p>
+        <p id="total-amount" class="text-2xl font-bold text-emerald-600">₹0</p>
+      </div>
+    </header>
+
+    <!-- Date Range Switcher -->
+    <div id="range-bar" class="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1" role="group" aria-label="Timeframe">
+      <!-- Rendered by JavaScript -->
+    </div>
+
+    <!-- Daily Budget Goal -->
+    <section aria-label="Daily Budget" class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <label for="budget-input" class="text-xs font-semibold text-slate-700 shrink-0">Daily Budget (₹)</label>
+        <input
+          id="budget-input"
+          type="number"
+          step="1"
+          min="0"
+          placeholder="e.g., 500"
+          class="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-right text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        />
+      </div>
+      <div class="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+        <div id="budget-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <p id="budget-status" class="text-xs font-medium text-slate-600"></p>
+    </section>
+
+    <!-- Add Expense Form -->
+    <form id="expense-form" class="space-y-3" novalidate>
+      <div>
+        <label for="desc-input" class="block text-sm font-medium text-slate-700 mb-1">What did you spend on?</label>
+        <input
+          id="desc-input"
+          type="text"
+          placeholder="e.g., Chai, Metro ticket, Lunch"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          required
+        />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="amount-input" class="block text-sm font-medium text-slate-700 mb-1">Amount (₹)</label>
+          <input
+            id="amount-input"
+            type="number"
+            step="0.01"
+            min="0.01"
+            placeholder="e.g., 50"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            required
+          />
+        </div>
+        <div>
+          <label for="category-input" class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+          <select
+            id="category-input"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          >
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Bills">Bills</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="date-input" class="block text-sm font-medium text-slate-700 mb-1">Date</label>
+          <input
+            id="date-input"
+            type="date"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          />
+        </div>
+      </div>
+
+      <p id="form-error" class="hidden text-xs font-medium text-rose-600" role="alert"></p>
+
+      <button
+        type="submit"
+        class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99] transition"
+      >
+        Add Expense
+      </button>
+    </form>
+
+    <!-- Category Breakdown -->
+    <section id="category-section" aria-labelledby="category-heading" class="hidden space-y-2.5">
+      <h2 id="category-heading" class="text-sm font-semibold text-slate-700">Where Your Money Went</h2>
+      <div id="category-summary" class="space-y-2">
+        <!-- Rendered by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Expense List -->
+    <section aria-labelledby="list-heading" class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="list-heading" class="text-sm font-semibold text-slate-700">Today's Entries</h2>
+        <div class="flex items-center gap-2">
+          <span id="expense-count" class="text-xs font-medium text-slate-500">0 items</span>
+          <button
+            id="clear-all-btn"
+            type="button"
+            class="hidden rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+          >
+            Clear All
+          </button>
+          <div id="clear-confirm-group" class="hidden flex items-center gap-1">
+            <button
+              id="confirm-clear-btn"
+              type="button"
+              class="rounded-lg bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition"
+            >
+              Confirm
+            </button>
+            <button
+              id="cancel-clear-btn"
+              type="button"
+              class="rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-sort-bar" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search entries..."
+          aria-label="Search expenses"
+          class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        />
+        <select
+          id="sort-select"
+          aria-label="Sort expenses"
+          class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        >
+          <option value="newest">Newest first</option>
+          <option value="highest">Highest amount</option>
+          <option value="lowest">Lowest amount</option>
+        </select>
+      </div>
+
+      <div id="filter-bar" class="hidden flex flex-wrap gap-1.5" role="group" aria-label="Filter expenses by category">
+        <!-- Rendered by JavaScript -->
+      </div>
+
+      <ul id="expense-list" class="divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/50">
+        <!-- Rendered by JavaScript -->
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // 1. App State & Storage: load saved expenses from the browser
+    const STORAGE_KEY = 'daily_expense_log_v1';
+    const BUDGET_KEY = 'daily_expense_budget_v1';
+
+    function loadExpenses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveExpenses() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function loadBudget() {
+      try {
+        const raw = localStorage.getItem(BUDGET_KEY);
+        if (raw === null) return 500;
+        const parsed = parseFloat(raw);
+        return Number.isNaN(parsed) || parsed < 0 ? 500 : parsed;
+      } catch (err) {
+        return 500;
+      }
+    }
+
+    function saveBudget(value) {
+      try {
+        localStorage.setItem(BUDGET_KEY, String(value));
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    const FILTER_OPTIONS = ['All', 'Food', 'Transport', 'Shopping', 'Bills', 'Other'];
+    const RANGE_OPTIONS = [
+      { id: 'today', label: 'Today' },
+      { id: 'yesterday', label: 'Yesterday' },
+      { id: 'all', label: 'All Time' }
+    ];
+
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+    }
+
+    let expenses = loadExpenses();
+    let dailyBudget = loadBudget();
+    let activeFilter = 'All';
+    let activeRange = 'today';
+    let editingId = null;
+    let searchQuery = '';
+    let sortOrder = 'newest';
+
+    // 2. Grab references to the HTML elements we need to read or update
+    const form = document.getElementById('expense-form');
+    const descInput = document.getElementById('desc-input');
+    const amountInput = document.getElementById('amount-input');
+    const categoryInput = document.getElementById('category-input');
+    const dateInput = document.getElementById('date-input');
+    const formError = document.getElementById('form-error');
+    const totalLabelEl = document.getElementById('total-label');
+    const totalEl = document.getElementById('total-amount');
+    const rangeBarEl = document.getElementById('range-bar');
+    const listHeadingEl = document.getElementById('list-heading');
+
+    dateInput.value = getLocalDateStr(0);
+    const countEl = document.getElementById('expense-count');
+    const listEl = document.getElementById('expense-list');
+    const categorySection = document.getElementById('category-section');
+    const categorySummaryEl = document.getElementById('category-summary');
+    const filterBarEl = document.getElementById('filter-bar');
+    const searchSortBarEl = document.getElementById('search-sort-bar');
+    const searchInput = document.getElementById('search-input');
+    const sortSelect = document.getElementById('sort-select');
+    const budgetInput = document.getElementById('budget-input');
+    const budgetBar = document.getElementById('budget-bar');
+    const budgetStatus = document.getElementById('budget-status');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const clearConfirmGroup = document.getElementById('clear-confirm-group');
+    const confirmClearBtn = document.getElementById('confirm-clear-btn');
+    const cancelClearBtn = document.getElementById('cancel-clear-btn');
+
+    budgetInput.value = dailyBudget > 0 ? dailyBudget : '';
+
+    const CATEGORY_COLORS = {
+      Food: { badge: 'bg-amber-50 text-amber-700', bar: 'bg-amber-500' },
+      Transport: { badge: 'bg-sky-50 text-sky-700', bar: 'bg-sky-500' },
+      Shopping: { badge: 'bg-violet-50 text-violet-700', bar: 'bg-violet-500' },
+      Bills: { badge: 'bg-rose-50 text-rose-700', bar: 'bg-rose-500' },
+      Other: { badge: 'bg-slate-100 text-slate-700', bar: 'bg-slate-500' }
+    };
+
+    // Helper to format numbers cleanly in Indian Rupees
+    const formatCurrency = (value) => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(value);
+    };
+
+    // 3. Render function: updates the total, count, and list on screen
+    function render() {
+      renderRangeBar();
+
+      const todayStr = getLocalDateStr(0);
+      const yesterdayStr = getLocalDateStr(-1);
+
+      const rangeExpenses = expenses.filter((item) => {
+        const itemDate = item.date || todayStr;
+        if (activeRange === 'today') return itemDate === todayStr;
+        if (activeRange === 'yesterday') return itemDate === yesterdayStr;
+        return true;
+      });
+
+      if (activeRange === 'today') {
+        totalLabelEl.textContent = 'Spent Today';
+        listHeadingEl.textContent = "Today's Entries";
+      } else if (activeRange === 'yesterday') {
+        totalLabelEl.textContent = 'Spent Yesterday';
+        listHeadingEl.textContent = "Yesterday's Entries";
+      } else {
+        totalLabelEl.textContent = 'All Time Total';
+        listHeadingEl.textContent = 'All Entries';
+      }
+
+      const total = rangeExpenses.reduce((sum, item) => sum + item.amount, 0);
+      totalEl.textContent = formatCurrency(total);
+      renderBudgetStatus(total, rangeExpenses);
+
+      if (rangeExpenses.length === 0) {
+        activeFilter = 'All';
+        searchQuery = '';
+        searchInput.value = '';
+        countEl.textContent = '0 items';
+        searchSortBarEl.classList.add('hidden');
+        filterBarEl.classList.add('hidden');
+        filterBarEl.innerHTML = '';
+        clearAllBtn.classList.toggle('hidden', expenses.length === 0);
+        clearConfirmGroup.classList.add('hidden');
+        categorySection.classList.add('hidden');
+        categorySummaryEl.innerHTML = '';
+        const emptyMsg = activeRange === 'yesterday'
+          ? 'No expenses logged for yesterday.'
+          : 'No expenses yet. Add your first one above!';
+        listEl.innerHTML = `
+          <li class="px-4 py-6 text-center text-sm text-slate-400">
+            ${emptyMsg}
+          </li>
+        `;
+        return;
+      }
+
+      clearAllBtn.classList.remove('hidden');
+      searchSortBarEl.classList.remove('hidden');
+      renderCategorySummary(total, rangeExpenses);
+      renderFilterBar();
+
+      const query = searchQuery.trim().toLowerCase();
+      const filtered = rangeExpenses.filter((item) => {
+        const matchesCat = activeFilter === 'All' || (item.category || 'Other') === activeFilter;
+        const matchesQuery = !query || item.description.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (activeFilter === 'All' && !query) {
+        countEl.textContent = `${rangeExpenses.length} ${rangeExpenses.length === 1 ? 'item' : 'items'}`;
+      } else {
+        const filteredTotal = filtered.reduce((sum, item) => sum + item.amount, 0);
+        countEl.textContent = `${filtered.length} of ${rangeExpenses.length} · ${formatCurrency(filteredTotal)}`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <li class="px-4 py-6 text-center text-sm text-slate-400">
+            No matching expenses found.
+          </li>
+        `;
+        return;
+      }
+
+      const sorted = [...filtered];
+      if (sortOrder === 'highest') {
+        sorted.sort((a, b) => b.amount - a.amount);
+      } else if (sortOrder === 'lowest') {
+        sorted.sort((a, b) => a.amount - b.amount);
+      } else {
+        sorted.reverse();
+      }
+
+      listEl.innerHTML = '';
+      sorted.forEach((item) => {
+        const category = item.category || 'Other';
+        const palette = CATEGORY_COLORS[category] || CATEGORY_COLORS.Other;
+
+        const li = document.createElement('li');
+        li.className = 'px-4 py-3 text-sm bg-white first:rounded-t-xl last:rounded-b-xl';
+
+        if (editingId === item.id) {
+          const editForm = document.createElement('form');
+          editForm.className = 'space-y-2.5';
+          editForm.noValidate = true;
+
+          const row1 = document.createElement('div');
+          row1.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+          const editDesc = document.createElement('input');
+          editDesc.type = 'text';
+          editDesc.value = item.description;
+          editDesc.placeholder = 'Description';
+          editDesc.className = 'sm:col-span-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+
+          const editAmount = document.createElement('input');
+          editAmount.type = 'number';
+          editAmount.step = '0.01';
+          editAmount.min = '0.01';
+          editAmount.value = item.amount;
+          editAmount.placeholder = 'Amount';
+          editAmount.className = 'rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+
+          const editCat = document.createElement('select');
+          editCat.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+          ['Food', 'Transport', 'Shopping', 'Bills', 'Other'].forEach((optCat) => {
+            const opt = document.createElement('option');
+            opt.value = optCat;
+            opt.textContent = optCat;
+            if (optCat === category) opt.selected = true;
+            editCat.appendChild(opt);
+          });
+
+          const editDate = document.createElement('input');
+          editDate.type = 'date';
+          editDate.value = item.date || getLocalDateStr(0);
+          editDate.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+
+          row1.appendChild(editDesc);
+          row1.appendChild(editAmount);
+          row1.appendChild(editCat);
+          row1.appendChild(editDate);
+
+          const editError = document.createElement('p');
+          editError.className = 'hidden text-xs font-medium text-rose-600';
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center justify-end gap-2';
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition';
+          cancelBtn.textContent = 'Cancel';
+          cancelBtn.addEventListener('click', () => {
+            editingId = null;
+            render();
+          });
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'submit';
+          saveBtn.className = 'rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 transition';
+          saveBtn.textContent = 'Save';
+
+          actions.appendChild(cancelBtn);
+          actions.appendChild(saveBtn);
+
+          editForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newDesc = editDesc.value.trim();
+            const newAmount = parseFloat(editAmount.value);
+            if (!newDesc) {
+              editError.textContent = 'Please enter a description.';
+              editError.classList.remove('hidden');
+              editDesc.focus();
+              return;
+            }
+            if (Number.isNaN(newAmount) || newAmount <= 0) {
+              editError.textContent = 'Please enter an amount greater than 0.';
+              editError.classList.remove('hidden');
+              editAmount.focus();
+              return;
+            }
+            item.description = newDesc;
+            item.amount = newAmount;
+            item.category = editCat.value;
+            item.date = editDate.value || getLocalDateStr(0);
+            editingId = null;
+            saveExpenses();
+            render();
+          });
+
+          editForm.appendChild(row1);
+          editForm.appendChild(editError);
+          editForm.appendChild(actions);
+          li.appendChild(editForm);
+          listEl.appendChild(li);
+          return;
+        }
+
+        li.className += ' flex items-center justify-between';
+
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex items-center gap-2 min-w-0 pr-3';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'font-medium text-slate-800 truncate';
+        nameSpan.textContent = item.description;
+
+        const catBadge = document.createElement('span');
+        catBadge.className = `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${palette.badge}`;
+        catBadge.textContent = category;
+
+        leftGroup.appendChild(nameSpan);
+        leftGroup.appendChild(catBadge);
+
+        if (activeRange === 'all' && item.date) {
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'shrink-0 text-[11px] text-slate-400';
+          dateSpan.textContent = formatShortDate(item.date);
+          leftGroup.appendChild(dateSpan);
+        }
+
+        const rightGroup = document.createElement('div');
+        rightGroup.className = 'flex items-center gap-2 shrink-0';
+
+        const amountSpan = document.createElement('span');
+        amountSpan.className = 'font-semibold text-slate-900 mr-1';
+        amountSpan.textContent = formatCurrency(item.amount);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition';
+        editBtn.textContent = 'Edit';
+        editBtn.setAttribute('aria-label', `Edit ${item.description}`);
+        editBtn.addEventListener('click', () => {
+          editingId = item.id;
+          render();
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition';
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.setAttribute('aria-label', `Delete ${item.description}`);
+        deleteBtn.addEventListener('click', () => deleteExpense(item.id));
+
+        rightGroup.appendChild(amountSpan);
+        rightGroup.appendChild(editBtn);
+        rightGroup.appendChild(deleteBtn);
+
+        li.appendChild(leftGroup);
+        li.appendChild(rightGroup);
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderRangeBar() {
+      rangeBarEl.innerHTML = '';
+      RANGE_OPTIONS.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeRange === opt.id;
+        btn.className = isActive
+          ? 'rounded-lg py-1.5 text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+          : 'rounded-lg py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+        btn.textContent = opt.label;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.addEventListener('click', () => {
+          activeRange = opt.id;
+          editingId = null;
+          render();
+        });
+        rangeBarEl.appendChild(btn);
+      });
+    }
+
+    function renderFilterBar() {
+      filterBarEl.classList.remove('hidden');
+      filterBarEl.innerHTML = '';
+
+      FILTER_OPTIONS.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeFilter === cat;
+        btn.className = isActive
+          ? 'rounded-full px-3 py-1 text-xs font-semibold bg-emerald-600 text-white transition'
+          : 'rounded-full px-3 py-1 text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        btn.textContent = cat;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.addEventListener('click', () => {
+          activeFilter = cat;
+          render();
+        });
+        filterBarEl.appendChild(btn);
+      });
+    }
+
+    function renderCategorySummary(total, sourceList = expenses) {
+      const totalsByCategory = {};
+      sourceList.forEach((item) => {
+        const cat = item.category || 'Other';
+        totalsByCategory[cat] = (totalsByCategory[cat] || 0) + item.amount;
+      });
+
+      const sorted = Object.entries(totalsByCategory).sort((a, b) => b[1] - a[1]);
+      categorySection.classList.remove('hidden');
+      categorySummaryEl.innerHTML = '';
+
+      sorted.forEach(([category, sum]) => {
+        const palette = CATEGORY_COLORS[category] || CATEGORY_COLORS.Other;
+        const pct = total > 0 ? Math.round((sum / total) * 100) : 0;
+
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between text-xs';
+
+        const label = document.createElement('span');
+        label.className = 'font-medium text-slate-700';
+        label.textContent = category;
+
+        const value = document.createElement('span');
+        value.className = 'font-semibold text-slate-900';
+        value.textContent = `${formatCurrency(sum)} (${pct}%)`;
+
+        header.appendChild(label);
+        header.appendChild(value);
+
+        const track = document.createElement('div');
+        track.className = 'h-2 w-full rounded-full bg-slate-100 overflow-hidden';
+
+        const fill = document.createElement('div');
+        fill.className = `h-full rounded-full ${palette.bar} transition-all duration-300`;
+        fill.style.width = `${pct}%`;
+
+        track.appendChild(fill);
+        row.appendChild(header);
+        row.appendChild(track);
+        categorySummaryEl.appendChild(row);
+      });
+    }
+
+    // 4. Handle form submission
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const description = descInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+
+      if (!description) {
+        formError.textContent = 'Please enter what you spent on.';
+        formError.classList.remove('hidden');
+        descInput.focus();
+        return;
+      }
+
+      if (Number.isNaN(amount) || amount <= 0) {
+        formError.textContent = 'Please enter an amount greater than 0.';
+        formError.classList.remove('hidden');
+        amountInput.focus();
+        return;
+      }
+
+      formError.classList.add('hidden');
+      expenses.push({
+        id: Date.now(),
+        description,
+        amount,
+        category: categoryInput.value,
+        date: dateInput.value || getLocalDateStr(0)
+      });
+
+      saveExpenses();
+      descInput.value = '';
+      amountInput.value = '';
+      descInput.focus();
+
+      render();
+    });
+
+    function renderBudgetStatus(total, sourceList = expenses) {
+      if (activeRange === 'all') {
+        const uniqueDays = new Set(sourceList.map((i) => i.date || getLocalDateStr(0))).size;
+        const avg = uniqueDays > 0 ? total / uniqueDays : 0;
+        budgetBar.style.width = '100%';
+        budgetBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+        budgetStatus.textContent = uniqueDays > 0
+          ? `Average ${formatCurrency(avg)}/day across ${uniqueDays} ${uniqueDays === 1 ? 'day' : 'days'}`
+          : 'Log expenses to see your daily average.';
+        budgetStatus.className = 'text-xs font-medium text-slate-600';
+        return;
+      }
+
+      if (!dailyBudget || dailyBudget <= 0) {
+        budgetBar.style.width = '0%';
+        budgetBar.className = 'h-full rounded-full bg-slate-300 transition-all duration-300';
+        budgetStatus.textContent = 'Set a daily budget above to track your remaining limit.';
+        budgetStatus.className = 'text-xs font-medium text-slate-500';
+        return;
+      }
+
+      const rawPct = (total / dailyBudget) * 100;
+      const clampedPct = Math.min(100, Math.round(rawPct));
+      const remaining = dailyBudget - total;
+
+      budgetBar.style.width = `${clampedPct}%`;
+
+      if (remaining < 0) {
+        budgetBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+        budgetStatus.textContent = `Over budget by ${formatCurrency(Math.abs(remaining))}`;
+        budgetStatus.className = 'text-xs font-semibold text-rose-600';
+      } else if (rawPct >= 80) {
+        budgetBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+        budgetStatus.textContent = `${formatCurrency(remaining)} left of ${formatCurrency(dailyBudget)} (${clampedPct}% used)`;
+        budgetStatus.className = 'text-xs font-medium text-amber-700';
+      } else {
+        budgetBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+        budgetStatus.textContent = `${formatCurrency(remaining)} left of ${formatCurrency(dailyBudget)} (${clampedPct}% used)`;
+        budgetStatus.className = 'text-xs font-medium text-slate-600';
+      }
+    }
+
+    budgetInput.addEventListener('input', () => {
+      const val = parseFloat(budgetInput.value);
+      dailyBudget = Number.isNaN(val) || val < 0 ? 0 : val;
+      saveBudget(dailyBudget);
+      render();
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      clearAllBtn.classList.add('hidden');
+      clearConfirmGroup.classList.remove('hidden');
+    });
+
+    cancelClearBtn.addEventListener('click', () => {
+      clearConfirmGroup.classList.add('hidden');
+      if (expenses.length > 0) {
+        clearAllBtn.classList.remove('hidden');
+      }
+    });
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      render();
+    });
+
+    sortSelect.addEventListener('change', () => {
+      sortOrder = sortSelect.value;
+      render();
+    });
+
+    confirmClearBtn.addEventListener('click', () => {
+      expenses = [];
+      editingId = null;
+      searchQuery = '';
+      searchInput.value = '';
+      saveExpenses();
+      clearConfirmGroup.classList.add('hidden');
+      render();
+    });
+
+    function deleteExpense(id) {
+      if (editingId === id) editingId = null;
+      expenses = expenses.filter((item) => item.id !== id);
+      saveExpenses();
+      render();
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
